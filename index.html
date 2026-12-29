@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>기록 — 수민</title>
+  <style>
+    @font-face {
+      font-family: 'CustomMaruBuri';
+      src: url('./MaruBuriOTF/MaruBuri-Bold.otf') format('opentype');
+      font-weight: 700;
+      font-style: normal;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #780000;
+      color: #f8f2f2;
+      font-family: 'CustomMaruBuri', 'MaruBuri', Georgia, serif;
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px 90px;
+      min-height: 100vh;
+    }
+
+    .postcard-stack {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* 상단 바: 단계 표시 및 언어 전환 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      color: #e4c4c4;
+    }
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.28);
+      transition: all 0.3s ease;
+    }
+
+    .step-dot.active {
+      width: 18px;
+      border-radius: 4px;
+      background-color: #fbf7f7;
+    }
+
+    .lang-switch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-btn {
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: inherit;
+      letter-spacing: inherit;
+      color: #e4c4c4;
+      cursor: pointer;
+      padding: 2px 4px;
+      transition: color 0.2s ease;
+    }
+
+    .lang-btn:hover {
+      color: #ffffff;
+    }
+
+    .lang-btn.active {
+      color: #ffffff;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    /* 화면 전환 애니메이션 */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      animation: cardEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes cardEnter {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 1단계: LP 회전 + 추천 곡 + 편지 아이콘 */
+    .lp-stage {
+      min-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+    }
+
+    .vinyl-disc {
+      width: 224px;
+      height: 224px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center,
+          #fbf7f7 0 34px,
+          #780000 35px 38px,
+          #2a0404 39px 68px,
+          #4d0909 69px 70px,
+          #2a0404 71px 102px,
+          #4d0909 103px 104px,
+          #2a0404 105px 111px,
+          transparent 112px
+        ),
+        conic-gradient(
+          from 0deg,
+          rgba(255, 255, 255, 0.14) 0deg 45deg,
+          transparent 45deg 160deg,
+          rgba(255, 255, 255, 0.08) 160deg 210deg,
+          transparent 210deg 360deg
+        ),
+        #1b0202;
+      box-shadow:
+        0 20px 44px rgba(32, 2, 2, 0.5),
+        0 0 0 1px rgba(255, 255, 255, 0.1);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: spinLP 9s linear infinite;
+    }
+
+    .vinyl-disc::before {
+      content: "";
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background-color: #fbf7f7;
+      border: 1px solid #c99b9b;
+      box-shadow: inset 0 0 0 4px #efe4e4;
+    }
+
+    .vinyl-disc::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: #780000;
+      border: 1px solid #c99b9b;
+    }
+
+    @keyframes spinLP {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* 오늘의 추천 곡 리스트 */
+    .rec-box {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rec-title {
+      font-size: 0.66rem;
+      letter-spacing: 0.06em;
+      color: #e8cfcf;
+      margin-bottom: 2px;
+    }
+
+    .rec-links {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rec-link {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-decoration: none;
+      color: #f8f2f2;
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      padding: 9px 13px;
+      font-size: 0.7rem;
+      box-shadow: 0 6px 16px rgba(34, 3, 3, 0.25);
+      transition: all 0.2s ease;
+    }
+
+    .rec-link:hover {
+      background-color: #fbf7f7;
+      color: #780000;
+      border-color: #fbf7f7;
+      transform: translateY(-1px);
+    }
+
+    .rec-arrow {
+      font-size: 0.68rem;
+      opacity: 0.8;
+    }
+
+    /* 편지 아이콘 버튼 */
+    .letter-trigger-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .envelope-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fbf7f7;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(34, 3, 3, 0.28);
+      transition: all 0.22s ease;
+    }
+
+    .envelope-btn:hover {
+      background-color: #fbf7f7;
+      color: #780000;
+      border-color: #fbf7f7;
+      transform: translateY(-2px);
+    }
+
+    .envelope-label {
+      font-size: 0.65rem;
+      color: #e8cfcf;
+      letter-spacing: 0.04em;
+    }
+
+    /* 뒤로가기 버튼 */
+    .nav-action--back {
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .arrow-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background-color: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fbf7f7;
+      font-family: inherit;
+      font-size: 0.7rem;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(34, 3, 3, 0.22);
+      transition: all 0.22s ease;
+    }
+
+    .arrow-btn:hover {
+      background-color: #fbf7f7;
+      color: #780000;
+      border-color: #fbf7f7;
+    }
+
+    /* 공통 엽서 스타일 */
+    .postcard {
+      background-color: #fbf7f7;
+      color: #2d1414;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 4px;
+      padding: 24px;
+      box-shadow:
+        0 18px 40px rgba(34, 3, 3, 0.38),
+        0 2px 6px rgba(34, 3, 3, 0.22);
+      position: relative;
+    }
+
+    .postcard::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(120, 0, 0, 0.08) 1px, transparent 0);
+      background-size: 16px 16px;
+      pointer-events: none;
+      border-radius: 4px;
+    }
+
+    /* 사진 엽서 */
+    .photo-frame {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background-color: #efe4e4;
+      border: 1px solid #d4bcbc;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-caption {
+      margin-top: 14px;
+      font-size: 0.7rem;
+      line-height: 1.65;
+      color: #780000;
+      min-height: 1.2em;
+    }
+
+    /* 편지 엽서 */
+    .letter-paper {
+      min-height: 420px;
+      padding: 30px 24px;
+      border: 1px dashed #c49c9c;
+      background-color: #fdfafa;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .letter-greeting {
+      font-size: 0.8rem;
+      line-height: 1.85;
+      color: #780000;
+    }
+
+    .letter-body {
+      font-size: 0.74rem;
+      line-height: 1.95;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+      color: #2d1414;
+    }
+
+    .letter-body p {
+      text-indent: 0.4em;
+    }
+
+    /* 대괄호 메모 조각 스타일 (크기 유지) */
+    .letter-body p.memo-note {
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1.8;
+      color: #5a2626;
+      text-indent: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .letter-sign {
+      font-size: 0.72rem;
+      line-height: 1.85;
+      text-align: right;
+      margin-top: 16px;
+      white-space: pre-line;
+      color: #8c5a5a;
+    }
+
+    /* 숨김 처리 */
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 28px 14px 72px;
+      }
+
+      .vinyl-disc {
+        width: 200px;
+        height: 200px;
+      }
+
+      .postcard {
+        padding: 18px;
+      }
+
+      .letter-paper {
+        min-height: 360px;
+        padding: 22px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="postcard-stack">
+    <!-- 상단 바: 단계 표시점 + 언어 선택 버튼 -->
+    <div class="top-bar">
+      <div class="step-indicator" aria-hidden="true">
+        <span class="step-dot active" id="dot-1"></span>
+        <span class="step-dot" id="dot-2"></span>
+      </div>
+
+      <nav class="lang-switch" aria-label="언어 선택">
+        <button type="button" class="lang-btn active" data-lang="ko">KR</button>
+        <span>/</span>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </nav>
+    </div>
+
+    <!-- [1단계 화면] LP 회전 + 오늘의 추천 곡 + 편지 아이콘 -->
+    <section id="stage-lp" class="stage lp-stage" aria-label="LP 화면">
+      <div class="vinyl-disc" role="img" aria-label="돌아가는 LP판"></div>
+
+      <div class="rec-box">
+        <div class="rec-title lang-ko">오늘의 추천 곡</div>
+        <div class="rec-title lang-en hidden">TODAY'S PICKS</div>
+
+        <div class="rec-links">
+          <a
+            class="rec-link"
+            href="https://youtu.be/WVXkdIc3tkQ?si=cbyAgFSsNWudjDbY"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="lang-ko">01 · 허회경 / 오 사랑아</span>
+            <span class="lang-en hidden">01 · Heo Hoy Kyung / My Dear Love</span>
+            <span class="rec-arrow">↗</span>
+          </a>
+
+          <a
+            class="rec-link"
+            href="#TODO_MINGGINYU_LILAC"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="lang-ko">02 · 밍기뉴 / 라일락 꽃: 첫 사랑, 젊은 날의 추억</span>
+            <span class="lang-en hidden">02 · Mingginyu / Lilac</span>
+            <span class="rec-arrow">↗</span>
+          </a>
+
+          <a
+            class="rec-link"
+            href="https://youtu.be/4Mm3mcUqqKE?si=NHpagqWG9twaV2iV"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="lang-ko">03 · 새소년 / 눈</span>
+            <span class="lang-en hidden">03 · SE SO NEON / Winter</span>
+            <span class="rec-arrow">↗</span>
+          </a>
+
+          <a
+            class="rec-link"
+            href="https://youtu.be/V2JLHkvsQLk?si=N7PKKqZGoaXF4HXP"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="lang-ko">04 · 위아더나잇 / 있잖아</span>
+            <span class="lang-en hidden">04 · WE ARE THE NIGHT / Deeper In Love</span>
+            <span class="rec-arrow">↗</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="letter-trigger-wrap">
+        <button
+          type="button"
+          class="envelope-btn"
+          id="to-letter-btn"
+          aria-label="편지 읽기"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="m22 6-10 7L2 6" />
+          </svg>
+        </button>
+        <span class="envelope-label lang-ko">편지 읽기</span>
+        <span class="envelope-label lang-en hidden">Read letter</span>
+      </div>
+    </section>
+
+    <!-- [2단계 화면] 사진 엽서 + 편지 엽서 -->
+    <div id="stage-letter" class="stage hidden">
+      <div class="nav-action--back">
+        <button type="button" class="arrow-btn" id="to-lp-btn">
+          <span aria-hidden="true">←</span>
+          <span class="lang-ko">LP 화면으로</span>
+          <span class="lang-en hidden">Back to LP</span>
+        </button>
+      </div>
+
+      <!-- 사진 엽서 -->
+      <section class="postcard postcard--photo" aria-label="사진 엽서">
+        <div class="photo-frame">
+          <img src="./image.jpg" alt="기록 사진" />
+        </div>
+        <div class="photo-caption lang-ko">12월의 끝자락에서 당신께 드리는 편지</div>
+        <div class="photo-caption lang-en hidden">A letter for you at the edge of December.</div>
+      </section>
+
+      <!-- 편지 엽서 -->
+      <section class="postcard postcard--letter" aria-label="편지 엽서">
+        <!-- 한국어 편지 내용 -->
+        <div class="letter-paper lang-ko">
+          <div class="letter-greeting">안녕하세요?</div>
+          <div class="letter-body">
+            <p>한 해의 끝으로 달려 다음 해로 넘어갈 도움닫기를 하고 있습니다. 지난날 제가 보냈던 모든 편지를 다시 읽어 보았어요. 역시 제 글이 가장 제 취향에 가까운 것 같습니다. 편지 쓰는 걸 제일 좋아해요. 어디엔가 닿을 말이라 생각하니 조금 더 정성을 들이게 됩니다. 저는 하고 싶은 말이 너무 많아서 언어를 배웠고, 예술을 시작했고, 그리고 진탕 여기저기 치인 뒤에도 금방 잊고 방문을 여는 사람입니다. 내 말이 감히 당신께 생채기를 내진 않았을까 뒤늦게 후회하는 밤이 여전히 빼곡합니다. 단 한 문장이라도 제가 쓴 글을 당신이 좋아했으면 욕심을 내봅니다. 오늘은 크리스마스. 비가 내리고 있어요. 기분이 나쁘지 않습니다. 귀에 익은 노래를 듣고 있어요. 자극 하나 없이 삼삼한 하루가 참 마음에 듭니다.</p>
+
+            <p>저는 반박하기 위해 태어난 사람 같다는 생각이 들었어요. 이게 맞는가 아닌가를 구별하는 것에 모든 힘을 쏟는 것 같습니다. 이런 점을 좋아해야 할지 숨겨야 할지 아직 헷갈립니다. 이 점은 저의 유일한 동기가 되기도 합니다. 제 말이 다 맞는 말이었으면 해 더 열심히 공부하고 배웁니다. 틀린 말은 하고 싶지 않아요. 제가 알고 있는 지식과 맞지 않는 답을 들으면 쉽게 날을 세우기도 합니다. 사실과 다른 이야기가 세상에 퍼져 나가는 걸 뜬 눈으로 볼 수 없는 사람처럼 아득바득 제대로 고쳐놓아야 직성이 풀립니다. 다름은 이제 좀 잘 받아먹어도 틀림이 시야에 걸리면 저는 왜 이리 쉽게 감정적으로 돌변하는지. 저는 계속 제가 맞다고 생각할 것 같아요. 이 태도를 바꾸는 건 참 어렵고 오랜 시간이 걸릴 것 같습니다. 그래서 요즘엔 식견을 넓히려 애쓰고 있습니다. 너무 많은 정보가 물밀듯 쏟아져도 인지력을 잃지 않고 그 자리 딱 버텨 서 있으려고요.</p>
+
+            <p>문득 슬픈 마음이 들면 이런 마음을 가지고 어떻게 살아갈지, 겁이 날 때가 있습니다. 평생 나는 이런 순간을 몇 번이나 더 마주해야 할까. 몇 번을 겪고도 나는 새 것처럼 어려워하고 맥없이 울겠지 싶어서 겁이 납니다. 삶의 권태로움도 함께 느낍니다. 내 삶이 내 마음대로 되지 않고, 지금 내 모습이 내가 원하는 게 아니면 어떻게 해야 해요? 나는 다시 살 수 없는데, 일시정지 버튼도 없는 거잖아요. 평생 내 마음에 들지 않은 내 모습으로 산다는 건 상상만으로도 너무나 괴로워 몸부림쳐집니다. 어찌 됐든 나는 그런 자신을 끌어안고, 다독이고, 함께 울어주어야 하잖아요. 나이를 먹으면 먹을수록 슬픔의 총량을 버틸 수 있는 한계점이 연장됩니다. 그러나 저는 여전히 슬퍼하고 마음껏 울지 못합니다. 울어도 울어도 부족한 날엔 누구라도 붙잡고 떠들고 싶어 내 방 한 칸에 우뚝 앉아 편지를 씁니다. 어떤 날 제게서 온 편지에 눈물 자국이 새겨져있다면 그리움이라 읽어주세요. 그날 밤의 그리움은 온전히 당신을 향한 것이었습니다.</p>
+
+            <p>12월 25일이 되기 전 소원 13가지를 쪽지에 적어 12월 25일부터 1월 7일까지 매일 밤 하나씩 태우면 소원이 이루어진대요. 쪽지 12개를 다 태우고 마지막 하나 남은 쪽지에 적힌 건 내가 한 해 동안 이루어야 할 소원이라고 합니다. 12개는 신이 이루어줄 테니 맡겨두고 그 하나는 스스로 열심히 이루어내는 거래요. 독일어권 나라에서 유래한 풍습입니다. 저도 오늘 네 번째 쪽지를 태우려고 합니다. 플라세보 효과라도 있길 바라는 마음입니다. 1월 1일 자정엔 테이블 아래에 들어가 포도 12알을 먹으며 소원을 빌 겁니다. 이건 스페인에서 온 풍습인데 행운이나 좋은 인연을 만나게 해준다고 하더라고요. 되면 좋고 안 되면 그만이라는 마음으로 열심히 소원을 빌어봅니다. 근래 민간신앙이 하나의 유행처럼 돌고 있음을 부쩍 느끼고 있습니다. 그날에 해야 하는 일과 하면 안 되는 일까지 세세하게 적혀 있는 게 놀라웠습니다. 점점 불안에 취약해지는 이 세대의 시대상입니다. 예기치 못한 일에서 오는 스트레스는 상상 이상으로 거대합니다. 불안에 잡아먹히지 않고 살기 위해 무엇이라도 할 수 있다면 괜찮지 않나 싶다가도 거기에 너무 목메어 살진 않을지 걱정이 됩니다. 어떤 일이 일어난 건 삶이 내게 할 말이 있어서라는 말을 한 번씩 되새깁니다. 긍정 회로를 마구잡이로 돌리고 원인과 목적을 찾아 이유를 만들어 일단락 시켜버립니다. 그러다 문득 이것조차 불안에 휘둘리고 있는 게 아닌가 싶어 웃음이 터집니다.</p>
+
+            <p>징크스를 믿으시나요? 저는 우산을 사면 꼭 줄기차게 내리던 비가 그치고, 누군가 제 생일을 함께 보내면 사이가 멀어지더라고요. 그래서 저는 꼭 생일을 혼자 보냅니다. 어린 날엔 그게 가장 큰 연민이었고, 어떤 날엔 그런 건 다 심리적인 요인이고 그저 우연이라 부정하기도 했습니다. 여전히 2월이 되면 유독 움츠러듭니다. 인연을 잃는 것보다 그 후에 올 감정 소모가 버겁습니다. 지금은 생일날만 좀 외롭고 다른 날들을 생일보다 더 재밌게 파티하는 것처럼 살자는 마음으로 삽니다. 오늘 또한 누군가의 생일이라는 발상에 설렘이 한 스푼 더해졌습니다. 내년은 하루하루 당신의 생일을 축하하는 마음으로 살겠습니다. 만약 제 징크스가 영영 깨지지 않는데도 제 생일엔 당신만큼은 행복하길 바라요. 그러면 행복의 질량이 보존되지 않겠어요?</p>
+
+            <p>지난 생일엔 혼자 연희동에 있는 ‘글월’이란 편지 가게에 가 모르는 누군가에게 편지를 썼어요. 그곳에서 엄마에게 쓸 편지지도 사고, 카페에 가 독일어 수업을 들었습니다. 저녁은 먹고 싶던 츠케멘을 먹고 좋아하는 케이크를 사서 집에 돌아왔습니다. 평소와 다를 것 없이 끝난 하루에 숨을 돌리다가 뜬금없이 눈물을 흘렸습니다. 다음 생일엔 또 어떨까 싶다가 제 옆에 있는 강아지를 보니 왈칵 눈물이 났어요. 이 순간이 다시 오지 않으면 어쩌지 하는 생각에 슬펐습니다. 다음 생일에도, 그다음 생일에도 평생 내 곁에 있었으면 하는 존재가 있잖아요. 시한적인 삶에서 제 욕심으로 포기해야 하는 소중함이 원망스러워질 때가 있어요. 고향을 멀리 떠나와 살다 보면 무뎌져야 하는 감각이 있습니다. 이를테면 가장 친숙한 타인이 제일 많이 어려워지는 거라던가, 관계 사이 공백에서 떠오른 나만 모르는 세계 같은 거요. 나만 동떨어진 세계에 있는 것 같습니다. 좋아하던 친구의 일상에서 지워진 나를 발견했을 땐 쉽게 서운함을 느낄 수 없어요. 나의 스물셋, 스물넷, 그리고 스물다섯의 부재를 끌어안아야 하는 내 사람들에게 느끼는 미안함은 그을린 자국처럼 짙게 남았습니다. 다음 생일에 저는 오스트리아에 있을 것 같습니다. 혼자 잘츠부르크에 가 커다란 호수를 보고 올 거예요. 그날의 사진을 당신께 나누어 드리러 다시 오겠습니다. 그러면 우리는 제 생일을 함께 보낸 겁니다. 다음 한국에 갔을 땐 친구들을 만날 때마다 케이크를 하나씩 사 가려고 해요. 그동안 함께하지 못한 생일을, 함께할 수 없는 생일을 그렇게라도 축하받고 싶은 어린 마음입니다.</p>
+
+            <p>올해는 그 어느 때보다 편지를 가장 많이 썼던 한 해 같습니다. 제 기억력에 의존되어 도출된 통곗값이라 정확도는 많이 떨어집니다. 발송한 편지의 반은 엄마에게 쓴 것들입니다. 내년에도 계속 편지를 쓰려고 합니다. 올해는 살면서 가장 글을 많이 쓴 한 해이기도 합니다. 매달 이만 자에 가까운 글을 썼던 걸로 추론됩니다. 올해 세웠던 목표 중 하나를 이루게 되어 기쁩니다. 제 메모장엔 600개 이상의 글이 있습니다. 하고 싶은 이야기가 많아 틈틈이 메모해 두었던 게 그렇게나 많이 쌓였습니다. 그 중 보내려 미리 적어둔 편지 일부와 급하게 기록한 감정 조각을 나누어 드립니다.</p>
+
+            <p class="memo-note">[갑자기 모든 게 다 부질없다는 생각. 어차피 끝날 이야기를 왜 시작해야 하냐는 생각. 그럼에도 내게 주어진 만큼의 세상은 망가뜨리지 않고 잘 머무르다 흔적도 없이 사라지고 싶다는 생각. 존재 가치와 의미와 이유를 생각하다 보면 한없이 작아지고 그러므로 슬퍼져 그래서 무모해지는, 이 나약한 마음 눈물이 난다고 8월에 둘째 날 26번째 여름 오스트리아에서.]</p>
+
+            <p class="memo-note">[온전한 자유는 내가 아무것도 가지지 않았을 때 오더라. 세상이 참 무서운 게 막상 자유로워지면 그만큼 또 불안한 게 없어. 자유를 가져도 그걸 누릴 수 있는 사람이 따로 있다는 것을 실감하는 요즘이야. 그러니 우리 마음껏 아무것도 아닌 부족한 나를 마음껏 즐기자. 지금 느끼는 불안과 권태, 무기력함 역시 오직 지금의 나만 느낄 수 있으니까. 무엇보다 너를 너무 미워하면 결국 타인을 더 쉽게 미워하게 된다는 것. 나 오늘도 느꼈잖아. 다 너무 싫고 미웠는데 결국은 내가 제일 미웠다는 걸 깨달았어. 싫어하는 것들은 대개 나의 결점에서 비롯된 거고 우리는 어디에서라도 그것과 비슷한 것을 보면 쉽게 미워하게 돼.]</p>
+
+            <p class="memo-note">[너를 알게 되고 나는 꽃을 더 사랑하게 됐어 길가에 핀 꽃에 진심으로 감탄하던 너를 보며 이젠 작은 들꽃도 쉽게 지나치지 못하고 네 생각을 해]</p>
+
+            <p class="memo-note">[사실 지금도 완벽히 괜찮은 상태가 된 건지는 모르겠어. 나는 똑같이 가난하고 똑같은 꿈을 꾸고 다를 것 없이 바다를 사랑해. 너 역시도 바다를 사랑하고 아낌없이 사랑을 주고 열심히 오늘을 살아내고 있겠지. 다른 건 다 달라져도 그건 여전할 것 같다는 확신이 들어.]</p>
+
+            <p class="memo-note">[제가 아날로그적인 것을 사랑하는 이유 중 하나는 이렇게 하고 싶은 말과 그에 따른 애정을 제 마음대로 잔뜩 욱여넣을 수 있다는 것입니다. 느리게 오는 대답이 주는 미학이 아닐까요. 해가 지고 있습니다. 또 편지할게요. 언제 올 지 모르는 편지는 기다리기보단 어쩌다 만나는 네잎클로버처럼 어떤 기대 없이 살다가 우연히 만나는 쪽이 더 좋겠습니다.]</p>
+
+            <p>띄어쓰기 하나 없이 짧고 뚱뚱하게 한 호흡으로 적어 낸 글이 있습니다. 어떤 편지는 조각조각 엮어져 두서없이 애정을 토해냅니다. 어떤 밤엔 울면서 받은 편지에 답장을 쓰고, 어떤 날 늦은 오후엔 상기된 마음으로 들뜬 글씨를 꾹꾹 휘갈깁니다. 이렇게 글을 쓰는 데도 저는 왜 아직도 악필인지 의문입니다. 다음 해엔 글씨 연습을 좀 해야겠습니다. 마지막 날이 다가오고 있어요. 마지막도 여느 날과 같은 한 낱의 금요일이라 생각하니 힘이 잔뜩 들어갔던 어깨가 천천히 내려옵니다. 태운 열두 개의 쪽지와 씹어 삼킨 열두 알의 포도알엔 당신을 위한 소원도 있습니다. ‘그리움’이란 단어에 슬픔은 한 꼬집도 없었으면 좋겠습니다. 우리의 안녕은 언젠가 또 만나자는 약속입니다. 예기치 못한 우연이 우리를 인연으로 이어준 이유가 반드시 있을 거라고 생각합니다. 제가 당신의 쓰임이 될 수 있는 날이 있길, 다시 만나는 날 서로를 가득 안길. 언제든 안부 인사 전해주세요. 언제 올지 모르는 편지를 기다리는 마음으로 사는 건 생각보다 더 신나는 일입니다. 감사합니다. 지금까지 수민, Dori였습니다. 안녕.</p>
+          </div>
+          <div class="letter-sign"></div>
+        </div>
+
+        <!-- 영어 편지 내용 -->
+        <div class="letter-paper lang-en hidden">
+          <div class="letter-greeting">Hello,</div>
+          <div class="letter-body">
+            <p>I am gathering momentum as I run towards the end of one year, preparing to leap into the next. I have gone back and reread every letter I have written over the years. As I suspected, my own writing remains closest to my taste. I love writing letters more than anything. Knowing that my words will eventually reach somewhere, someone, makes me put a little more care into them. I am someone who learned languages because I had too much to say, who began making art for the same reason, and who, even after being thoroughly knocked about by life in every direction, quickly forgets and opens the door again. My nights are still crowded with belated regrets, wondering whether my words might have left even the slightest wound in you. I find myself hoping, perhaps greedily, that you might have liked even a single sentence I have written. Today is Christmas. It is raining. I don't mind it. I am listening to a song I know by heart. I rather like this quiet, unremarkable day, untouched by anything particularly stimulating.</p>
+
+            <p>I have come to think that I might have been born to argue against things. It seems I pour all my energy into distinguishing what is right from what is wrong. I still don't know whether this is something I should embrace or keep hidden. It is also, in a way, my one and only driving force. I study and learn harder because I want everything I say to be true. I don't want to say things that are wrong. When I hear an answer that contradicts what I know, I can be quick to sharpen my words. I am like someone who cannot bear to watch a falsehood spread through the world with my eyes wide open; I will stubbornly insist on setting things straight before I can find any peace. I have become a little better at accepting differences, so why is it that the moment something strikes me as incorrect, I so easily become emotional? I think I will always keep believing that I am right. Changing this attitude will be difficult, and I imagine it will take a very long time. That is why I have been trying to broaden my perspective lately. Even as information comes rushing towards me in overwhelming waves, I want to hold my ground, firmly rooted in place, without losing my ability to think clearly.</p>
+
+            <p>Sometimes, when a sudden sadness comes over me, I become afraid. I wonder how I am supposed to go on living with a heart like this. How many more times will I have to face moments like these in my lifetime? I imagine that no matter how many times I go through them, I will still find them as difficult as if they were entirely new, and I will still break down and cry, helplessly. That thought frightens me. Along with it comes a weariness with life itself. What am I supposed to do when my life refuses to go the way I want, when the person I am right now is not the person I wish to be? I cannot live my life all over again, and there is no pause button, is there? The thought of spending my entire life as someone I am not even pleased with is so unbearable that I find myself writhing at the mere thought of it. And yet, whatever happens, I still have to embrace that version of myself, comfort them, and cry alongside them. As I grow older, the threshold of sadness I can withstand seems to stretch a little further. And still, I continue to feel sorrow, still unable to cry as much as I need to. On days when no amount of crying feels like enough, I long to grab someone and talk endlessly, so I sit upright in my little room and write letters. If you ever find a letter from me marked with tear stains, please read them as longing. The longing I felt that night was meant entirely for you.</p>
+
+            <p>They say that if you write down thirteen wishes on little pieces of paper before December 25th, then burn one each night from December 25th through January 7th, your wishes will come true. The twelve pieces of paper you burn are entrusted to the gods, while the wish written on the one remaining piece is the one you must fulfil yourself over the course of the coming year. The gods will take care of the twelve, so you must work hard to make the last one happen on your own. It is a tradition that originated in German-speaking countries. I, too, am about to burn my fourth piece of paper tonight. I hope there is at least a little truth to the placebo effect. At midnight on January 1st, I plan to crawl under a table and eat twelve grapes while making my wishes. This tradition comes from Spain, and apparently it is meant to bring good luck and help you meet someone special. I will wish for everything with all my heart, with the attitude that it would be lovely if it came true, but no harm done if it doesn't.</p>
+
+            <p>Lately, I have become increasingly aware of how folk beliefs and superstitions seem to be circulating almost like a trend. I was surprised by how meticulously people have written down everything one should and should not do on certain days. It feels like a reflection of an era in which this generation is becoming increasingly vulnerable to anxiety. The stress that comes from the unexpected is far greater than we might imagine. Sometimes I think that if doing something, anything, helps us live without being consumed by anxiety, then perhaps there is nothing wrong with it. And yet I worry that we might end up devoting too much of ourselves to these rituals. Every now and then, I remind myself of the thought that whatever happens in life must have something it wants to tell me. I let my mind run wild with optimism, searching for causes and purposes, making up reasons until I can finally put things to rest. Then, all of a sudden, I wonder whether even this is just another way of letting anxiety lead me around, and I burst out laughing.</p>
+
+            <p>Do you believe in jinxes? Whenever I buy an umbrella, the rain that had been pouring relentlessly seems to stop. And whenever someone spends my birthday with me, we somehow grow apart afterwards. So I always make sure to spend my birthday alone. When I was younger, this was the thing I felt the most sorry for myself about. On other days, I would dismiss it all as psychological, nothing more than coincidence. Even now, when February comes around, I find myself shrinking a little more than usual. It is not so much losing a connection that wears me down, but the emotional exhaustion that follows. These days, I try to live by telling myself that I can be a little lonely on my birthday, but that every other day should be more fun than my birthday, almost as though I were celebrating all the time. Today, the thought that it is someone else's birthday has added another little spoonful of excitement to my day. Next year, I want to live each day with the heart of someone celebrating your birthday. Even if my jinx never breaks, I hope that, at the very least, you will be happy on my birthday. Wouldn't that mean the total mass of happiness remains conserved?</p>
+
+            <p>On my last birthday, I went alone to a little letter shop in Yeonhui-dong called Geulwol (글월), where I wrote a letter to a stranger. I also bought some stationery there to write a letter to my mother, then went to a café and attended my German lesson. For dinner, I had the tsukemen I had been craving, bought a cake I loved, and went home. After catching my breath at the end of a day that had passed much like any other, I suddenly began to cry, quite out of nowhere. I wondered what my next birthday would be like, and then, when I looked at the dog beside me, the tears came rushing out. I was overcome by the thought that what I was experiencing in that moment might never come again. There are beings we hope will stay beside us for our next birthday, and the one after that, for as long as we live. Sometimes I resent the precious things I must give up because of my own desires, in a life that is only ever temporary.</p>
+
+            <p>When you live far away from the place you once called home, there are certain sensations you have to grow numb to. For instance, the people most familiar to you gradually become the hardest to reach, or there are entire worlds that emerge in the empty spaces between relationships, worlds that everyone seems to know about except you. Sometimes I feel as though I am the only one standing outside of it all. When I realise that I have been erased from the everyday life of a friend I once loved dearly, I cannot even bring myself to feel easily hurt. The guilt I feel towards the people who must carry the absence of my twenty-third, twenty-fourth, and twenty-fifth years remains as dark as a scorched mark.</p>
+
+            <p>I think I will be in Austria for my next birthday. I will go to Salzburg alone and look out at a vast lake. I will come back here to share the photographs from that day with you. Then, in a way, we will have spent my birthday together. The next time I visit Korea, I want to bring a cake whenever I meet my friends, one cake for each of them. It is a childish wish, perhaps, but I want to celebrate, even in that small way, all the birthdays we could not spend together, all the birthdays we will never get to share.</p>
+
+            <p>I think this has been the year in which I wrote more letters than in any other. These statistics are based entirely on what I can recall, so their accuracy is rather questionable. Half of the letters I sent were written to my mother. I intend to keep writing letters next year, too. This has also been the year in which I have written more than ever in my life. I would estimate that I wrote nearly twenty thousand characters every month. I am happy to have accomplished one of the goals I set for myself this year. There are more than six hundred pieces of writing in my notes app. I had so many things I wanted to say that I kept jotting them down whenever I had a moment, and somehow they accumulated into that many. I would like to share some of them with you: fragments of letters I had written in advance, intending to send someday, and little pieces of emotion I hurriedly recorded along the way.</p>
+
+            <p class="memo-note">[The sudden thought that everything is meaningless. The thought of why I should begin a story when it is bound to end anyway. And yet, the wish to live gently within the portion of the world that has been given to me, without ruining it, and then disappear without leaving a trace. When I think about the value, meaning, and reason for my existence, I become unbearably small, and therefore sad, and therefore reckless. This fragile heart makes me want to cry. August 2nd, my twenty-sixth summer, in Austria.]</p>
+
+            <p class="memo-note">[Complete freedom came to me when I had nothing at all. The frightening thing about the world is that once you finally become free, there is nothing quite as unsettling as that freedom. Lately, I have come to realise that even if you have freedom, there are only certain people who are actually able to enjoy it. So let us take pleasure in being nothing, in being imperfect, to our heart's content. The anxiety, boredom, and helplessness we feel right now are things only the versions of ourselves living in this very moment can experience. And above all, when you hate yourself too much, you eventually find it easier to hate other people, too. I realised that again today, didn't I? Everything felt so awful, everyone seemed so unbearable, but in the end, I realised that I was the one I hated most. The things we dislike often come from our own shortcomings, and whenever we see something resembling them somewhere in the world, we are quick to hate it.]</p>
+
+            <p class="memo-note">[Ever since I came to know you, I have loved flowers a little more. Watching you sincerely marvel at the flowers blooming along the roadside, I can no longer pass even the smallest wildflower without thinking of you.]</p>
+
+            <p class="memo-note">[Truthfully, I still don't know if I have become entirely alright. I am still just as poor, still dreaming the same dreams, and I still love the sea just as much as ever. I imagine you still love the sea, too, giving love without holding back and doing your best to make it through each day. I have a feeling that, no matter how much else changes, that will remain the same.]</p>
+
+            <p class="memo-note">[One of the reasons I love analogue things is that they allow me to fill them, entirely as I please, with all the things I want to say and all the affection that comes with them. Perhaps that is the beauty of a reply that arrives slowly. The sun is setting. I will write to you again. A letter whose arrival date is unknown is perhaps better encountered by chance, like a four-leaf clover you stumble upon while going about your life without expecting anything, rather than something you spend your days waiting for.]</p>
+
+            <p>There are pieces of writing I have put down in one short, stout breath, without a single space between the words. Some letters are stitched together from fragments, pouring out affection in no particular order. On some nights, I write replies to letters I have received while crying; on other late afternoons, I scribble away with hurried strokes, my heart alight and overflowing. Even after writing so much, I still wonder how on earth my handwriting remains so terrible. I suppose I should practise my penmanship a little next year.</p>
+
+            <p>The final day is drawing near. When I think of the last day as nothing more than an ordinary Friday, just another day among all the others, my shoulders, which had been held so tensely, slowly begin to relax. Among the twelve pieces of paper I have burned and the twelve grapes I have chewed and swallowed, there are wishes for you, too. I hope the word <em>longing</em> will never carry even a pinch of sadness. Our <em>annyeong</em> (안녕) is a promise that we will meet again someday. I believe there must be a reason why an unexpected coincidence brought us together and turned us into a connection. I hope that one day I might become someone useful to you, someone you can turn to. And when we meet again, I hope we will hold each other close, with nothing left unspoken.</p>
+
+            <p>Please send me word of how you are, whenever you like. Living with the thought of a letter that may arrive at any moment, without knowing when, is more exciting than I ever imagined.</p>
+
+            <p>Thank you.</p>
+
+            <p>Until now, this has been Sumin, Dori.</p>
+
+            <p>Annyeong. (안녕.)</p>
+          </div>
+          <div class="letter-sign"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const buttons = document.querySelectorAll('.lang-btn');
+    const koElements = document.querySelectorAll('.lang-ko');
+    const enElements = document.querySelectorAll('.lang-en');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.dataset.lang;
+
+        buttons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        if (selected === 'ko') {
+          koElements.forEach((el) => el.classList.remove('hidden'));
+          enElements.forEach((el) => el.classList.add('hidden'));
+          document.documentElement.lang = 'ko';
+        } else {
+          enElements.forEach((el) => el.classList.remove('hidden'));
+          koElements.forEach((el) => el.classList.add('hidden'));
+          document.documentElement.lang = 'en';
+        }
+      });
+    });
+
+    const stageLp = document.getElementById('stage-lp');
+    const stageLetter = document.getElementById('stage-letter');
+    const toLetterBtn = document.getElementById('to-letter-btn');
+    const toLpBtn = document.getElementById('to-lp-btn');
+    const dot1 = document.getElementById('dot-1');
+    const dot2 = document.getElementById('dot-2');
+
+    toLetterBtn.addEventListener('click', () => {
+      stageLp.classList.add('hidden');
+      stageLetter.classList.remove('hidden');
+      dot1.classList.remove('active');
+      dot2.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    toLpBtn.addEventListener('click', () => {
+      stageLetter.classList.add('hidden');
+      stageLp.classList.remove('hidden');
+      dot2.classList.remove('active');
+      dot1.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>
